@@ -70,3 +70,66 @@ BEGIN
     END IF;
 END;
 $$;
+
+CREATE OR REPLACE PROCEDURE public.delete_review(
+    IN p_review_id INTEGER,
+    IN p_member_id INTEGER
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF p_review_id IS NULL OR p_member_id IS NULL THEN
+        RAISE EXCEPTION 'Review ID and member ID are required.';
+    END IF;
+
+    DELETE FROM public.review
+    WHERE id = p_review_id
+      AND member_id = p_member_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review not found or it does not belong to this member.';
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_reviews(
+    p_member_id INTEGER
+)
+RETURNS TABLE (
+    review_id INTEGER,
+    product_id INTEGER,
+    product_name CHARACTER VARYING,
+    rating SMALLINT,
+    review_text TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF p_member_id IS NULL THEN
+        RAISE EXCEPTION 'Member ID is required.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.member m
+        WHERE m.id = p_member_id
+    ) THEN
+        RAISE EXCEPTION 'Member not found.';
+    END IF;
+
+    RETURN QUERY
+    SELECT r.id,
+           r.product_id,
+           p.name,
+           r.rating,
+           r.review_text,
+           r.created_at,
+           r.updated_at
+    FROM public.review r
+    JOIN public.product p ON p.id = r.product_id
+    WHERE r.member_id = p_member_id
+    ORDER BY r.updated_at DESC, r.id DESC;
+END;
+$$;
