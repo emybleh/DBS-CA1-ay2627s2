@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create a Review</title>
+</head>
+<body>
+  <main>
+    <h1>Create a Review</h1>
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <form id="reviewForm">
+      <p>
+        <label for="productId">Product</label><br/>
+        <select id="productId" name="productId" required>
+          <option value="">Loading products...</option>
+        </select>
+      </p>
+      <p>
+        <label for="rating">Rating</label><br/>
+        <select id="rating" name="rating" required>
+          <option value="">Choose a rating</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+      </p>
+      <p>
+        <label for="reviewText">Review</label><br/>
+        <textarea id="reviewText" name="reviewText" rows="5" required></textarea>
+      </p>
+      <button id="submitButton" type="submit" disabled>Create review</button>
+      <a href="/product/retrieve">Cancel</a>
+    </form>
+  </main>
+  <script src="/review/create/script.js"></script>
+</body>
+</html>
