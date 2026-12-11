@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Delete Review</title>
+</head>
+<body>
+  <main>
+    <h1>Delete Review</h1>
+    <p id="message" role="status" aria-live="polite"></p>
+    <form id="deleteReviewForm">
+      <p>
+        <label for="reviewId">Review ID</label><br/>
+        <input id="reviewId" name="reviewId" type="number" min="1" required/>
+      </p>
+      <button id="deleteButton" type="submit">Delete</button>
+    </form>
+    <p><a href="/review/retrieve/all">Back to my reviews</a></p>
+  </main>
+  <script src="/review/delete/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Update Review</title>
+</head>
+<body>
+  <main>
+    <h1>Update Review</h1>
+    <p id="message" role="status" aria-live="polite"></p>
+    <form id="updateReviewForm">
+      <p>
+        <label for="reviewId">Review ID</label><br/>
+        <input id="reviewId" name="reviewId" type="number" min="1" required/>
+      </p>
+      <p>
+        <label for="rating">Rating</label><br/>
+        <select id="rating" name="rating" required>
+          <option value="">Choose a rating</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+      </p>
+      <p>
+        <label for="reviewText">Review text</label><br/>
+        <textarea id="reviewText" name="reviewText" rows="5" required></textarea>
+      </p>
+      <button id="updateButton" type="submit">Update</button>
+    </form>
+    <p><a href="/review/retrieve/all">Back to my reviews</a></p>
+  </main>
+  <script src="/review/update/script.js"></script>
+</body>
+</html>
