@@ -25,8 +25,8 @@
   <!-- Page Header -->
   <div class="page-header">
     <div class="page-header-inner">
-      <h1>Our Products</h1>
-      <p>Discover our range of premium stainless steel bottles</p>
+      <h1 id="pageTitle">Our Products</h1>
+      <p id="pageDescription">Discover our range of premium stainless steel bottles</p>
     </div>
   </div>
 
@@ -34,7 +34,7 @@
   <main class="main-content">
 
     <!-- Search & Filter Bar -->
-    <div class="filter-bar">
+    <div class="filter-bar" id="filterBar">
       <input type="text" id="searchInput" placeholder="🔍  Search products..." class="search-input" oninput="filterProducts()"/>
       <select id="categoryFilter" class="filter-select" onchange="filterProducts()">
         <option value="">All Categories</option>
@@ -64,6 +64,8 @@
     <div class="stats-bar">
       <span id="productCount">Loading products...</span>
     </div>
+
+    <p id="backToProducts" hidden><a href="/product/retrieve">Back to all products</a></p>
 
     <!-- Message -->
     <div id="message" class="message hidden"></div>

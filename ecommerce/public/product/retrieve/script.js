@@ -1,4 +1,5 @@
 let allProducts = [];
+let singleProductView = false;
 
 document.addEventListener("DOMContentLoaded", () => {
   const username = localStorage.getItem("username") || "User";
@@ -12,28 +13,6 @@ document.addEventListener("DOMContentLoaded", () => {
   loadProducts();
 });
 
-// =============================================================
-// TODO: Implement this function to create a comment
-// This function should:
-// 1. Read the review ID and comment text from the form
-// 2. Send a POST request to /api/comment/create
-// 3. Display a success or error message
-// =============================================================
-function createComment(reviewId) {
-  // TODO: Students to implement this function
-}
-
-// =============================================================
-// TODO: Implement this function to delete a comment
-// This function should:
-// 1. Read the comment ID from the form
-// 2. Send a DELETE request to /api/comment/delete
-// 3. Display a success or error message
-// =============================================================
-function deleteComment(commentId) {
-  // TODO: Students to implement this function
-}
-
 async function loadProducts() {
   const token = localStorage.getItem("token");
   try {
@@ -43,7 +22,25 @@ async function loadProducts() {
     const data = await res.json();
     if (data.success) {
       allProducts = data.products;
-      renderProducts(allProducts);
+      const selectedProductId = new URLSearchParams(window.location.search).get("id");
+
+      if (selectedProductId !== null) {
+        const selectedProduct = allProducts.find((product) => String(product.id) === selectedProductId);
+        if (!selectedProduct) {
+          showError("Product not found.");
+          return;
+        }
+
+        singleProductView = true;
+        document.getElementById("filterBar").style.display = "none";
+        document.querySelector(".stats-bar").style.display = "none";
+        document.getElementById("backToProducts").hidden = false;
+        document.getElementById("pageTitle").textContent = selectedProduct.name;
+        document.getElementById("pageDescription").textContent = "Product details, reviews, and comments.";
+        renderProducts([selectedProduct]);
+      } else {
+        renderProducts(allProducts);
+      }
     } else {
       showError(data.message);
     }
@@ -85,8 +82,13 @@ function renderProducts(products) {
             <span class="product-price">S$${parseFloat(p.unitPrice).toFixed(2)}</span>
             <span class="product-stock ${stockClass}">${stockLabel}</span>
           </div>
-          <details class="product-reviews" data-product-id="${p.id}">
-            <summary>Reviews</summary>
+          ${
+            singleProductView
+              ? ""
+              : `<p><a href="/product/retrieve?id=${encodeURIComponent(p.id)}">View product and comments</a></p>`
+          }
+          <details class="product-reviews" data-product-id="${p.id}" ${singleProductView ? "open" : ""}>
+            <summary>Reviews and comments</summary>
             <div class="review-list">Open to load reviews.</div>
           </details>
           <button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
@@ -98,10 +100,13 @@ function renderProducts(products) {
 
   grid.querySelectorAll(".product-reviews").forEach((details) => {
     details.addEventListener("toggle", () => {
-      if (details.open && details.dataset.loaded !== "true") {
+      if (details.open && details.dataset.loaded !== "true" && details.dataset.loading !== "true") {
         loadProductReviews(details);
       }
     });
+    if (details.open && details.dataset.loaded !== "true" && details.dataset.loading !== "true") {
+      loadProductReviews(details);
+    }
   });
 }
 
@@ -109,6 +114,7 @@ async function loadProductReviews(details) {
   const token = localStorage.getItem("token");
   const reviewsContainer = details.querySelector(".review-list");
 
+  details.dataset.loading = "true";
   reviewsContainer.textContent = "Loading reviews...";
 
   try {
@@ -136,6 +142,7 @@ async function loadProductReviews(details) {
       const text = document.createElement("p");
       const lastUpdated = document.createElement("p");
       const updatedAt = new Date(review.updatedAt);
+      const commentsSection = createCommentsSection(review);
 
       author.textContent = `By ${review.memberUsername || "Member"}`;
       rating.textContent = `Rating: ${review.rating}/5`;
@@ -144,16 +151,206 @@ async function loadProductReviews(details) {
         Number.isNaN(updatedAt.getTime()) ? "Unavailable" : updatedAt.toLocaleString()
       }`;
 
-      reviewItem.append(author, rating, text, lastUpdated);
+      reviewItem.append(author, rating, text, lastUpdated, commentsSection);
       if (index < data.reviews.length - 1) {
         reviewItem.append(document.createElement("hr"));
       }
       reviewsContainer.append(reviewItem);
+      loadReviewComments(review, commentsSection, token);
     });
   } catch (error) {
     console.error("Load product reviews error:", error);
     reviewsContainer.textContent = error.message || "Unable to load reviews. Please try again.";
+  } finally {
+    details.dataset.loading = "false";
   }
+}
+
+function createCommentsSection(review) {
+  const section = document.createElement("section");
+  const heading = document.createElement("h4");
+  const status = document.createElement("p");
+  const commentList = document.createElement("div");
+  const currentMemberId = localStorage.getItem("memberId");
+  const reviewMemberId = review.memberId ?? review.memberid ?? review.member_id;
+
+  heading.textContent = "Comments";
+  status.setAttribute("role", "status");
+  commentList.className = "comment-list";
+  section.append(heading, status, commentList);
+
+  if (currentMemberId && reviewMemberId != null && String(currentMemberId) === String(reviewMemberId)) {
+    const note = document.createElement("p");
+    note.textContent = "You can reply to comments on your review.";
+    section.append(note);
+  } else {
+    section.append(createCommentForm(review, null, section));
+  }
+
+  return section;
+}
+
+async function loadReviewComments(review, section, token, statusMessage = "") {
+  const status = section.querySelector('[role="status"]');
+  const commentList = section.querySelector(".comment-list");
+  const reviewId = review.id ?? review.reviewId;
+  status.textContent = statusMessage;
+  commentList.textContent = "Loading comments...";
+
+  try {
+    const response = await fetch(`/api/review/${encodeURIComponent(reviewId)}/comments`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load comments.");
+    }
+
+    commentList.replaceChildren();
+    if (data.comments.length === 0) {
+      commentList.textContent = "No comments yet.";
+      return;
+    }
+
+    const commentMap = new Map();
+    data.comments.forEach((comment) => {
+      const parentId = comment.parentCommentId ?? comment.parentcommentid ?? comment.parent_comment_id;
+      const key = parentId == null ? "root" : String(parentId);
+      if (!commentMap.has(key)) commentMap.set(key, []);
+      commentMap.get(key).push(comment);
+    });
+
+    appendCommentReplies(null, commentList, commentMap, review, section, token);
+  } catch (error) {
+    console.error("Load comments error:", error);
+    commentList.textContent = error.message || "Unable to load comments. Please try again.";
+  }
+}
+
+function appendCommentReplies(parentId, parentElement, commentMap, review, section, token) {
+  const comments = commentMap.get(parentId == null ? "root" : String(parentId)) || [];
+
+  comments.forEach((comment) => {
+    const commentId = comment.commentId ?? comment.commentid ?? comment.comment_id;
+    const memberId = comment.memberId ?? comment.memberid ?? comment.member_id;
+    const username = comment.memberUsername ?? comment.memberusername ?? comment.member_username;
+    const commentText = comment.commentText ?? comment.commenttext ?? comment.comment_text;
+    const createdAt = comment.createdAt ?? comment.createdat ?? comment.created_at;
+    const article = document.createElement("article");
+    const author = document.createElement("p");
+    const text = document.createElement("p");
+    const date = document.createElement("p");
+    const replyButton = document.createElement("button");
+    const replyForm = createCommentForm(review, commentId, section, token);
+    const replies = document.createElement("div");
+
+    author.textContent = username || "Member";
+    text.textContent = commentText || "";
+    date.textContent = createdAt ? `Posted: ${formatReviewDate(createdAt)}` : "";
+    replyButton.type = "button";
+    replyButton.textContent = "Reply";
+    replies.style.marginLeft = "1.5em";
+    replyForm.hidden = true;
+
+    replyButton.addEventListener("click", () => {
+      replyForm.hidden = !replyForm.hidden;
+    });
+
+    article.append(author, text, date, replyButton);
+    const currentMemberId = localStorage.getItem("memberId");
+    if (currentMemberId && memberId != null && String(memberId) === String(currentMemberId)) {
+      const deleteButton = document.createElement("button");
+      const actionStatus = document.createElement("p");
+      deleteButton.type = "button";
+      deleteButton.textContent = "Delete";
+      actionStatus.setAttribute("role", "status");
+      deleteButton.addEventListener("click", async () => {
+        if (!window.confirm("Delete your comment?")) return;
+        deleteButton.disabled = true;
+        actionStatus.textContent = "";
+
+        try {
+          const response = await fetch(`/api/review/comments/${encodeURIComponent(commentId)}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const result = await response.json();
+          if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to delete comment.");
+          }
+          await loadReviewComments(review, section, token, result.message);
+        } catch (error) {
+          console.error("Delete comment error:", error);
+          actionStatus.textContent = error.message || "Unable to delete comment.";
+          deleteButton.disabled = false;
+        }
+      });
+      article.append(document.createTextNode(" "), deleteButton, actionStatus);
+    }
+
+    article.append(replyForm, replies);
+    parentElement.append(article);
+    appendCommentReplies(commentId, replies, commentMap, review, section, token);
+  });
+}
+
+function createCommentForm(review, parentCommentId, section, token = localStorage.getItem("token")) {
+  const form = document.createElement("form");
+  const textArea = document.createElement("textarea");
+  const submitButton = document.createElement("button");
+  const status = document.createElement("p");
+  const reviewId = review.id ?? review.reviewId;
+
+  textArea.rows = 2;
+  textArea.required = true;
+  textArea.placeholder = parentCommentId == null ? "Write a comment..." : "Write a reply...";
+  textArea.setAttribute("aria-label", textArea.placeholder);
+  submitButton.type = "submit";
+  submitButton.textContent = parentCommentId == null ? "Comment" : "Reply";
+  status.setAttribute("role", "status");
+  form.append(textArea, document.createElement("br"), submitButton, status);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submitButton.disabled = true;
+    status.textContent = "";
+
+    try {
+      const response = await fetch(`/api/review/${encodeURIComponent(reviewId)}/comments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          commentText: textArea.value.trim(),
+          parentCommentId,
+        }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to add comment.");
+      }
+
+      form.reset();
+      if (parentCommentId != null) form.hidden = true;
+      await loadReviewComments(review, section, token, data.message);
+    } catch (error) {
+      console.error("Create comment error:", error);
+      status.textContent = error.message || "Unable to add comment. Please try again.";
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  return form;
+}
+
+function formatReviewDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Unavailable" : date.toLocaleString();
 }
 
 function filterProducts() {
