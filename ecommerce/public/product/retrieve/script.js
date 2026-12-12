@@ -85,12 +85,75 @@ function renderProducts(products) {
             <span class="product-price">S$${parseFloat(p.unitPrice).toFixed(2)}</span>
             <span class="product-stock ${stockClass}">${stockLabel}</span>
           </div>
+          <details class="product-reviews" data-product-id="${p.id}">
+            <summary>Reviews</summary>
+            <div class="review-list">Open to load reviews.</div>
+          </details>
           <button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
             ✍️ Write a Review
           </button>
         </div>
       </div>`;
   }).join("");
+
+  grid.querySelectorAll(".product-reviews").forEach((details) => {
+    details.addEventListener("toggle", () => {
+      if (details.open && details.dataset.loaded !== "true") {
+        loadProductReviews(details);
+      }
+    });
+  });
+}
+
+async function loadProductReviews(details) {
+  const token = localStorage.getItem("token");
+  const reviewsContainer = details.querySelector(".review-list");
+
+  reviewsContainer.textContent = "Loading reviews...";
+
+  try {
+    const response = await fetch(`/api/product/retrieve/${encodeURIComponent(details.dataset.productId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load reviews.");
+    }
+
+    details.dataset.loaded = "true";
+    reviewsContainer.replaceChildren();
+
+    if (data.reviews.length === 0) {
+      reviewsContainer.textContent = "No reviews yet.";
+      return;
+    }
+
+    data.reviews.forEach((review, index) => {
+      const reviewItem = document.createElement("div");
+      const author = document.createElement("p");
+      const rating = document.createElement("p");
+      const text = document.createElement("p");
+      const lastUpdated = document.createElement("p");
+      const updatedAt = new Date(review.updatedAt);
+
+      author.textContent = `By ${review.memberUsername || "Member"}`;
+      rating.textContent = `Rating: ${review.rating}/5`;
+      text.textContent = review.reviewText || "";
+      lastUpdated.textContent = `Last updated: ${
+        Number.isNaN(updatedAt.getTime()) ? "Unavailable" : updatedAt.toLocaleString()
+      }`;
+
+      reviewItem.append(author, rating, text, lastUpdated);
+      if (index < data.reviews.length - 1) {
+        reviewItem.append(document.createElement("hr"));
+      }
+      reviewsContainer.append(reviewItem);
+    });
+  } catch (error) {
+    console.error("Load product reviews error:", error);
+    reviewsContainer.textContent = error.message || "Unable to load reviews. Please try again.";
+  }
 }
 
 function filterProducts() {
