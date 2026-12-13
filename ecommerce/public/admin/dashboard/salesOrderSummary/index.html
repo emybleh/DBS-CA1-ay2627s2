@@ -147,14 +147,44 @@
             </select>
           </div>
 
+          <!-- Age Group -->
+          <div class="filter-group">
+            <label class="filter-label">Age Group</label>
+            <select id="ageGroupFilter" class="filter-input">
+              <option value="">All Age Groups</option>
+              <option value="Under 18">Under 18</option>
+              <option value="18-24">18–24</option>
+              <option value="25-34">25–34</option>
+              <option value="35-44">35–44</option>
+              <option value="45-54">45–54</option>
+              <option value="55+">55+</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+          </div>
+
+          <!-- Group By -->
+          <div class="filter-group">
+            <label class="filter-label">Summarize By</label>
+            <select id="groupBy" class="filter-input">
+              <option value="order_detail">Order Details</option>
+              <option value="product">Product</option>
+              <option value="product_type">Product Category</option>
+              <option value="member">Member</option>
+              <option value="gender">Gender</option>
+              <option value="age_group">Age Group</option>
+              <option value="order_month">Order Month</option>
+              <option value="status">Order Status</option>
+            </select>
+          </div>
+
           <!-- Sort By -->
           <div class="filter-group">
             <label class="filter-label">Sort By</label>
             <select id="sortBy" class="filter-input">
-              <option value="order_date">Order Date (Latest First)</option>
-              <option value="total_amount">Total Amount (Highest First)</option>
-              <option value="customer_name">Customer Name (A–Z)</option>
-              <option value="status">Status</option>
+              <option value="latest_order_date">Order Date (Latest First)</option>
+              <option value="order_id">Order ID (Highest First)</option>
+              <option value="total_spending">Line Total (Highest First)</option>
+              <option value="product_name">Product Name (A–Z)</option>
             </select>
           </div>
 
@@ -236,6 +266,6 @@
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1 · Admin Panel</p>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=16"></script>
 </body>
 </html>

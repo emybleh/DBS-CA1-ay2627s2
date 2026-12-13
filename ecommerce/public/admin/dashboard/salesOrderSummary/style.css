@@ -414,6 +414,11 @@ body {
   letter-spacing: 0.5px;
 }
 
+.category-badge {
+  background: #e8f4fd;
+  color: #1b6ca8;
+}
+
 .status-completed {
   background: #d4edda;
   color: #155724;
